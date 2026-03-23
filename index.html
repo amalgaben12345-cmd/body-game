@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحدي أجزاء الجسم</title>
+
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+  background: #f5f5f5;
+}
+
+.screen { display: none; }
+.active { display: block; }
+
+button {
+  padding: 10px 20px;
+  margin: 10px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+#gameArea {
+  position: relative;
+  display: inline-block;
+}
+
+.drop {
+  position: absolute;
+  width: 90px;
+  height: 30px;
+  border: 2px dashed #555;
+  font-size: 12px;
+}
+
+.word {
+  display: inline-block;
+  padding: 6px 10px;
+  background: #ddd;
+  margin: 5px;
+  cursor: grab;
+}
+
+.correct { background: lightgreen; }
+.wrong { background: pink; }
+
+#timer {
+  font-size: 20px;
+  margin: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- شاشة البداية -->
+<div id="startScreen" class="screen active">
+  <h1>تحدي أجزاء الجسم 🔥</h1>
+  <button onclick="start()">ابدأ</button>
+</div>
+
+<!-- شاشة الاختيار -->
+<div id="selectScreen" class="screen">
+  <h2>اختر:</h2>
+  <button onclick="choose('front')">الأمام</button>
+  <button onclick="choose('back')">الخلف</button>
+</div>
+
+<!-- شاشة اللعبة -->
+<div id="gameScreen" class="screen">
+  <div id="timer">الوقت: 0</div>
+
+  <div id="gameArea">
+    <img id="bodyImg" width="300">
+
+    <!-- أماكن الأمام -->
+    <div class="drop front" data-answer="Nasal" style="top:40px; left:120px;"></div>
+    <div class="drop front" data-answer="Oral" style="top:80px; left:120px;"></div>
+    <div class="drop front" data-answer="Thoracic" style="top:150px; left:120px;"></div>
+    <div class="drop front" data-answer="Abdominal" style="top:200px; left:120px;"></div>
+
+    <!-- أماكن الخلف -->
+    <div class="drop back" data-answer="Occipital" style="top:40px; left:120px;"></div>
+    <div class="drop back" data-answer="Scapular" style="top:140px; left:120px;"></div>
+    <div class="drop back" data-answer="Lumbar" style="top:200px; left:120px;"></div>
+    <div class="drop back" data-answer="Gluteal" style="top:260px; left:120px;"></div>
+
+  </div>
+
+  <h3>اسحب الكلمات:</h3>
+  <div id="words"></div>
+
+  <button onclick="finishGame()">إنهاء</button>
+
+  <h3 id="result"></h3>
+</div>
+
+<script>
+let selectedType = "";
+let time = 0;
+let timer;
+
+// تنقل
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function start() {
+  showScreen('selectScreen');
+}
+
+function choose(type) {
+  selectedType = type;
+  showScreen('gameScreen');
+  startGame();
+}
+
+// بدء اللعبة
+function startGame() {
+  let img = document.getElementById("bodyImg");
+
+  img.src = selectedType === "front" ? "front.png" : "back.png";
+
+  // إظهار المناسب فقط
+  document.querySelectorAll('.drop').forEach(d => {
+    d.style.display = d.classList.contains(selectedType) ? "block" : "none";
+    d.innerText = "";
+    d.classList.remove("correct","wrong");
+  });
+
+  // الكلمات
+  let words = selectedType === "front"
+    ? ["Nasal","Oral","Thoracic","Abdominal"]
+    : ["Occipital","Scapular","Lumbar","Gluteal"];
+
+  words.sort(()=>Math.random()-0.5);
+
+  let container = document.getElementById("words");
+  container.innerHTML = "";
+
+  words.forEach(word=>{
+    let div = document.createElement("div");
+    div.className = "word";
+    div.draggable = true;
+    div.innerText = word;
+
+    div.ondragstart = e=>{
+      e.dataTransfer.setData("text", word);
+    };
+
+    container.appendChild(div);
+  });
+
+  // السحب
+  document.querySelectorAll(".drop").forEach(drop=>{
+    drop.ondragover = e => e.preventDefault();
+
+    drop.ondrop = e=>{
+      let data = e.dataTransfer.getData("text");
+      drop.innerText = data;
+    };
+  });
+
+  startTimer();
+}
+
+// المؤقت
+function startTimer() {
+  clearInterval(timer);
+  time = 0;
+  document.getElementById("timer").innerText = "الوقت: 0";
+
+  timer = setInterval(()=>{
+    time++;
+    document.getElementById("timer").innerText = "الوقت: " + time;
+  },1000);
+}
+
+// إنهاء
+function finishGame() {
+  clearInterval(timer);
+
+  let correct = 0;
+  let total = 0;
+
+  document.querySelectorAll(".drop").forEach(drop=>{
+    if(drop.style.display === "block"){
+      total++;
+      if(drop.innerText === drop.dataset.answer){
+        drop.classList.add("correct");
+        correct++;
+      } else {
+        drop.classList.add("wrong");
+      }
+    }
+  });
+
+  document.getElementById("result").innerText =
+    `✅ صح: ${correct} / ${total} | ⏱️ الوقت: ${time} ثانية`;
+}
+</script>
+
+</body>
+  </html>
